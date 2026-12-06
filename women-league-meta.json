@@ -1,0 +1,142 @@
+[
+  {
+    "leagueName":"Australian A-League Women",
+    "countryName":"Australia",
+    "seasonAverageRating":68.727256391,
+    "globalRank":17,
+    "leagueId":"9p3nnxhdjahfn8qswpzy8oyc3"
+  },
+  {
+    "leagueName":"Brasileiro Feminino A1",
+    "countryName":"Brazil",
+    "seasonAverageRating":74.8991134754,
+    "globalRank":8,
+    "leagueId":"8n9w0n3i9kk05echhtmstn6o9"
+  },
+  {
+    "leagueName":"Canadian Northern Super League",
+    "countryName":"Canada",
+    "seasonAverageRating":70.7061807267,
+    "globalRank":13,
+    "leagueId":"9q5tcfz0w9ku2xq49c0df48b8"
+  },
+  {
+    "leagueName":"Danish Kvindeliga Women",
+    "countryName":"Denmark",
+    "seasonAverageRating":69.9869449539,
+    "globalRank":14,
+    "leagueId":"d9dzk2ucvzhl71uc5cznrf834"
+  },
+  {
+    "leagueName":"English Women's Super League",
+    "countryName":"England",
+    "seasonAverageRating":87.0368729601,
+    "globalRank":2,
+    "leagueId":"6vq8j5p3av14nr3iuyi4okhjt"
+  },
+  {
+    "leagueName":"English WSL 2",
+    "countryName":"England",
+    "seasonAverageRating":74.3879208757,
+    "globalRank":9,
+    "leagueId":"auz7gkeiln0z436qfrijl4ve7"
+  },
+  {
+    "leagueName":"French Feminine Première Ligue",
+    "countryName":"France",
+    "seasonAverageRating":76.0673514025,
+    "globalRank":7,
+    "leagueId":"2aso72utuctat2ecs6nahjss6"
+  },
+  {
+    "leagueName":"German Women's Bundesliga",
+    "countryName":"Germany",
+    "seasonAverageRating":82.3740618475,
+    "globalRank":3,
+    "leagueId":"2z7257m7hj58zuxcjrsg4erzc"
+  },
+  {
+    "leagueName":"Italian Serie A Women",
+    "countryName":"Italy",
+    "seasonAverageRating":78.5276963895,
+    "globalRank":5,
+    "leagueId":"81txfenlgw75nq3u2nfdkj92o"
+  },
+  {
+    "leagueName":"Japanese WE League",
+    "countryName":"Japan",
+    "seasonAverageRating":69.2247913485,
+    "globalRank":15,
+    "leagueId":"3n5046abeu3x482ds3jwda238"
+  },
+  {
+    "leagueName":"Liga MX Femenil",
+    "countryName":"Mexico",
+    "seasonAverageRating":72.6712533939,
+    "globalRank":10,
+    "leagueId":"7ut48s80k421xixh6ev5i6h62"
+  },
+  {
+    "leagueName":"Dutch Eredivisie Women",
+    "countryName":"Netherlands",
+    "seasonAverageRating":71.2759053117,
+    "globalRank":12,
+    "leagueId":"agpweohvn9tugnyl6ry4rhivp"
+  },
+  {
+    "leagueName":"Norwegian Toppserien",
+    "countryName":"Norway",
+    "seasonAverageRating":67.5911072453,
+    "globalRank":20,
+    "leagueId":"g07gz8hviwcx96ztpnsgn8er"
+  },
+  {
+    "leagueName":"Portuguese 1a Divisao Women",
+    "countryName":"Portugal",
+    "seasonAverageRating":71.4488677953,
+    "globalRank":11,
+    "leagueId":"cz6kj2bfx1er2sbtoi4v044rb"
+  },
+  {
+    "leagueName":"Scottish SWPL 1",
+    "countryName":"Scotland",
+    "seasonAverageRating":62.6428007714,
+    "globalRank":30,
+    "leagueId":"cydr5rltozch9qnzjurt1r7d9"
+  },
+  {
+    "leagueName":"Primera División Femenina",
+    "countryName":"Spain",
+    "seasonAverageRating":79.5217945908,
+    "globalRank":4,
+    "leagueId":"5k620c7y6dlbmcm88dt3eb7t"
+  },
+  {
+    "leagueName":"Swedish Damallsvenskan",
+    "countryName":"Sweden",
+    "seasonAverageRating":78.413289099,
+    "globalRank":6,
+    "leagueId":"1xeblbv1u1bbtoedqfuefqky8"
+  },
+  {
+    "leagueName":"Elitettan",
+    "countryName":"Sweden",
+    "seasonAverageRating":61.7258241353,
+    "globalRank":34,
+    "leagueId":"4rzeqahs7097s4lm8haoao9gm"
+  },
+  {
+    "leagueName":"National Womens Soccer League",
+    "countryName":"USA",
+    "seasonAverageRating":87.3264943346,
+    "globalRank":1,
+    "leagueId":"djkvh1luqdkdixpoe653lzixg"
+  },
+  {
+    "leagueName":"USL Super League",
+    "countryName":"USA",
+    "seasonAverageRating":68.2850773857,
+    "globalRank":18,
+    "leagueId":"a04no7mzejf9acrxgg10eryms"
+  }
+]

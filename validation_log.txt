@@ -1,0 +1,9 @@
+PASS: six original men-specific/reference and profile files byte-identical
+PASS: parsed/preprocessed 93,951 men and 11,564 women rows
+PASS: known opposite-workspace exports rejected; correct exports accepted
+PASS: men’s league matches and ratings identical (193/197)
+PASS: 38/38 women’s seasons rated, six tiers, known new seasons map, unknowns fail closed
+PASS: men: 21 roles, 58,368 rankable role-player rows; all exact original score matches
+PASS: women: 21 roles, 5,918 rankable role-player rows; independent women’s benchmark
+PASS: Halifax Tides target rating 70.7061807267, Tier 4, 3 rankable full-back benchmark players; 294 other rankable players; sensitivity example exported
+All headless regression tests passed. Live Streamlit UI NOT tested.

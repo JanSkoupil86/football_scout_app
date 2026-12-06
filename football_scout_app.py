@@ -31,7 +31,19 @@ from profiles_config import (
 # =========================
 st.set_page_config(layout="wide", page_title="Advanced Football Scouting App", page_icon="⚽")
 st.title("⚽ Advanced Football Player Scouting App — Season-aware Edition")
-st.caption("Build: Calculated Metrics v1.1 · Main Position benchmark families")
+from women_workspace import WOMEN_META, WOMEN_MAPPING, WOMEN_BETA, women_lookup, dataset_conflicts
+
+def _reset_football_workspace():
+    # Keep the selector; clear upload widgets, filters, profiles and saved results.
+    for key in list(st.session_state.keys()):
+        if key != "football_workspace":
+            del st.session_state[key]
+
+FOOTBALL_WORKSPACE = st.sidebar.radio("Football workspace", ["Men's football", "Women's football"], key="football_workspace", on_change=_reset_football_workspace)
+IS_WOMEN = FOOTBALL_WORKSPACE == "Women's football"
+st.caption(f"v10.3 Preview · {FOOTBALL_WORKSPACE} · Main Position benchmark families")
+if IS_WOMEN:
+    st.warning("Women's preview: league coefficient 0.020 is provisional; club adjustments are neutral until verified club ratings are recovered. League ratings are a recovered snapshot, not historical season-specific ratings.")
 st.markdown(
     "Upload your football data CSV to analyze player metrics. "
     "Includes season normalization, robust metric aliasing, built-in & custom profiles with weights, "
@@ -2046,8 +2058,8 @@ def build_benchmark_scoring_package(
 # supplied Wyscout dataset. 600+ minutes on both sides was selected as the V1
 # balance between sample size and reliability. One Opta league-rating point is
 # associated with ~0.020 role-score SD of translation difficulty.
-LEAGUE_TRANSLATION_BETA = 0.020
-OPTA_LEAGUE_META_PATH = Path(__file__).with_name("league-meta.json")
+LEAGUE_TRANSLATION_BETA = WOMEN_BETA if IS_WOMEN else 0.020
+OPTA_LEAGUE_META_PATH = WOMEN_META if IS_WOMEN else Path(__file__).with_name("league-meta.json")
 
 # Country prefixes used by older and newer Wyscout exports and Opta snapshots.
 OPTA_COUNTRY_ALIASES = {
@@ -2672,6 +2684,8 @@ def load_opta_league_meta(path_str: str) -> pd.DataFrame:
     except (OSError, ValueError, TypeError):
         pass
 
+    if Path(path_str).name == WOMEN_META.name:
+        return pd.DataFrame()  # fail closed; never use men's bundled ratings
     bundled = normalize_opta_league_meta(pd.DataFrame(
         OPTA_BUNDLED_LEAGUE_RECORDS, columns=OPTA_BUNDLED_LEAGUE_COLUMNS,
     ))
@@ -2714,7 +2728,8 @@ def match_wyscout_league_to_opta(wyscout_league: object, opta: pd.DataFrame) -> 
 
 def build_league_strength_lookup(league_labels: Tuple[str, ...], path_str: str) -> pd.DataFrame:
     try:
-        file_stat = Path(path_str).stat()
+        reference_file = Path(path_str).with_name(WOMEN_MAPPING.name) if Path(path_str).name == WOMEN_META.name else Path(path_str)
+        file_stat = reference_file.stat()
         file_version = (file_stat.st_mtime_ns, file_stat.st_size)
     except OSError:
         file_version = None
@@ -2725,6 +2740,9 @@ def build_league_strength_lookup(league_labels: Tuple[str, ...], path_str: str) 
 def _cached_league_strength_lookup(
     league_labels: Tuple[str, ...], path_str: str, file_version: tuple[int, int] | None,
 ) -> pd.DataFrame:
+    if Path(path_str).name == WOMEN_META.name:
+        # Explicit women's competition crosswalk; never fall back to men's data.
+        return women_lookup(league_labels, Path(path_str).with_name(WOMEN_MAPPING.name))
     opta = load_opta_league_meta(path_str)
     rows = []
     matches_by_key = {}
@@ -3005,11 +3023,11 @@ def league_projection_radar(
 # Team Projection
 # =========================
 SEASON_TEAM = "Team within selected timeframe"
-AUDIT_PATH = Path(__file__).with_name("wyscout_opta_club_audit.csv")
-SNAPSHOT_PATH = Path(__file__).with_name("opta_mens_club_rankings_2026-11-20.csv")
+AUDIT_PATH = Path(__file__).with_name("wyscout_women_club_audit.csv" if IS_WOMEN else "wyscout_opta_club_audit.csv")
+SNAPSHOT_PATH = Path(__file__).with_name("opta_women_club_rankings.csv" if IS_WOMEN else "opta_mens_club_rankings_2026-11-20.csv")
 MIN_CLUB_MEDIAN_PLAYERS = 3
 # Initial club adjustment uses the same per-point weight as league adjustment.
-CLUB_TRANSLATION_BETA = 0.020
+CLUB_TRANSLATION_BETA = 0.0 if IS_WOMEN else 0.020
 
 AUDIT_COLUMNS = [
     "wyscout_league", "wyscout_team", "match_status", "opta_team_id",
@@ -3663,7 +3681,7 @@ APP_PAGES = ["Players", "Single Player", "Multi Player", "Role Fit", "League Pro
 app_page = st.sidebar.radio("Workspace", APP_PAGES, index=0, key="app_workspace")
 st.sidebar.markdown("---")
 
-uploaded = st.sidebar.file_uploader("Upload your Football Data CSV", type=["csv"])
+uploaded = st.sidebar.file_uploader("Upload your Football Data CSV", type=["csv"], key=f"football_csv_{FOOTBALL_WORKSPACE}")
 
 if uploaded is None:
     st.info("Please upload your football data CSV (e.g., Wyscout export).")
@@ -3703,6 +3721,15 @@ if missing:
     st.stop()
 
 try:
+    conflicts = dataset_conflicts(df_raw["League"].dropna().unique(), IS_WOMEN)
+except (OSError, ValueError, KeyError) as exc:
+    st.error(f"Workspace reference unavailable: {exc}")
+    st.stop()
+if conflicts:
+    st.error("The selected workspace contains known opposite-workspace competition labels. Switch football workspace or remove mixed records before uploading.")
+    st.caption(", ".join(conflicts[:10]))
+    st.stop()
+try:
     df_all = preprocess(df_raw)
 except Exception as e:
     st.error(
@@ -3716,6 +3743,19 @@ except Exception as e:
 if df_all.empty:
     st.error("The uploaded CSV contains no usable player rows after preprocessing.")
     st.stop()
+
+if IS_WOMEN:
+    from women_workspace import women_tier_reference
+    labels = tuple(sorted(df_all["League"].dropna().astype(str).unique()))
+    lookup = build_league_strength_lookup(labels, str(OPTA_LEAGUE_META_PATH))
+    unrated = sorted(set(labels) - set(lookup["League"]))
+    if unrated:
+        st.warning("No verified women's league rating for: " + ", ".join(unrated) + ". Raw profiles remain available; league-adjusted scores for these competitions are unavailable.")
+    with st.sidebar.expander("Women's league tier reference"):
+        tiers = women_tier_reference(labels).reset_index().rename(columns={"Wyscout league (exact)": "League"})
+        tiers = tiers.merge(lookup[["League", "rating"]], on="League", how="left")
+        st.dataframe(tiers.sort_values(["Sporting tier", "League"], na_position="last"), hide_index=True)
+
 
 # =========================
 # Sidebar filters
@@ -3758,7 +3798,8 @@ if app_page == "Recruitment Market Finder":
         build_league_strength_lookup, str(OPTA_LEAGUE_META_PATH),
         read_club_league_deltas, AUDIT_PATH, SNAPSHOT_PATH, SEASON_TEAM,
         LEAGUE_TRANSLATION_BETA, CLUB_TRANSLATION_BETA,
-        dataset_key=(hashlib.sha256(file_bytes).hexdigest(), hashlib.sha256(df_season.index.to_numpy().tobytes()).hexdigest()),
+        dataset_key=(FOOTBALL_WORKSPACE, hashlib.sha256(file_bytes).hexdigest(), hashlib.sha256(df_season.index.to_numpy().tobytes()).hexdigest()),
+        women=IS_WOMEN,
         )
     except Exception as exc:
         st.error("Recruitment workspace failed to load.")
@@ -4479,7 +4520,7 @@ if app_page == "Players":
 
     has_profile_score = calc_col_name in filtered.columns
     club_deltas = pd.Series(np.nan, index=filtered.index, dtype=float)
-    if has_profile_score and SEASON_TEAM in filtered.columns:
+    if not IS_WOMEN and has_profile_score and SEASON_TEAM in filtered.columns:
         try:
             club_lookup = read_club_league_deltas(
                 AUDIT_PATH, AUDIT_PATH.stat().st_mtime_ns, SNAPSHOT_PATH, SNAPSHOT_PATH.stat().st_mtime_ns,
@@ -5871,8 +5912,8 @@ elif app_page == "Role Fit":
 elif app_page == "League Projection":
     st.header("🌍 League Projection")
     st.caption(
-        "Estimate how a player's role performance may translate to another competition. "
-        "V1 uses the Opta league season-average rating and the empirically calibrated β = 0.020. "
+        "Estimate how a player's role performance may translate to another competition. " +
+        ("V1 uses the Opta league season-average rating and the provisional women’s β = 0.020. " if IS_WOMEN else "V1 uses the Opta league season-average rating and the empirically calibrated β = 0.020. ") +
         "The player's underlying Wyscout metrics are not multiplied or altered."
     )
 
@@ -6024,8 +6065,8 @@ elif app_page == "League Projection":
 
                     st.caption(
                         "V1 projection: Projected Role Score = Current Role Score − 0.020 × "
-                        "(Target Opta rating − Current Opta rating). The coefficient was calibrated from "
-                        "cross-league movers; it is an estimate, not a guarantee of future performance. "
+                        "(Target Opta rating − Current Opta rating). "
+                        + ("The women’s coefficient is provisional and has not been validated against transfers. " if IS_WOMEN else "The coefficient was calibrated from cross-league movers; it is an estimate, not a guarantee of future performance. ") +
                         "Projected percentile compares the translated score with the target league's actual role-score distribution."
                     )
 

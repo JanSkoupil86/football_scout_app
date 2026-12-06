@@ -10,16 +10,24 @@ import hashlib
 def load_reference(path):
     return pd.read_csv(path).drop_duplicates('Wyscout league (exact)').set_index('Wyscout league (exact)')
 
-def render_recruitment_market(players, profiles, eligibility, score_fn, benchmark_fn, strength_fn, strength_path, club_fn, audit_path, snapshot_path, season_team, league_beta, club_beta, dataset_key=None):
+def render_recruitment_market(players, profiles, eligibility, score_fn, benchmark_fn, strength_fn, strength_path, club_fn, audit_path, snapshot_path, season_team, league_beta, club_beta, dataset_key=None, women=False):
     st.header('🎯 Recruitment Market Finder')
-    st.caption('Club → Profile → Source tiers → Adjusted shortlist | Fixed Jenks v8.0 tiers')
+    st.caption('Club → Profile → Source tiers → Adjusted shortlist | ' + ('Women: six Jenks tiers · provisional league-only adjustment' if women else 'Fixed Jenks v8.0 tiers'))
     try:
-        ref = load_reference(str(Path(__file__).with_name('wyscout_league_tiers_v8_reference.csv')))
+        if women:
+            from women_workspace import women_tier_reference
+            ref = women_tier_reference(players['League'].dropna().unique())
+        else:
+            ref = load_reference(str(Path(__file__).with_name('wyscout_league_tiers_v8_reference.csv')))
     except (OSError, ValueError) as e:
         st.error(f'League reference unavailable: {e}'); return
     if players.empty:
         st.info('Select a season containing players.'); return
     tier = players['League'].map(ref['Sporting tier'])
+    if women:
+        unmapped = sorted(players.loc[tier.isna(), 'League'].dropna().astype(str).unique())
+        if unmapped:
+            st.warning('Unmapped women’s competitions are excluded from tier searches: ' + ', '.join(unmapped))
     team_col = season_team if season_team in players.columns else 'Team'
     teams = players[team_col].fillna('').astype(str)
     clubs = players.loc[tier.notna() & teams.ne(''), ['League', team_col]].drop_duplicates()
@@ -33,9 +41,11 @@ def render_recruitment_market(players, profiles, eligibility, score_fn, benchmar
         st.metric('Target tier',target_tier)
         role = st.selectbox('2. Player profile', list(profiles), key='rm9_role')
         depth = st.selectbox('Profile depth',['Core 5','Balanced 10','Complete 15'],index=2,key='rm9_depth')
-        tiers = st.multiselect('3. Source tiers', list(range(1,11)), default=[t for t in range(1,11) if abs(t-target_tier)<=1],key='rm9_tiers')
+        tier_options = list(range(1,7 if women else 11))
+        tiers = st.multiselect('3. Source tiers', tier_options, default=[t for t in tier_options if abs(t-target_tier)<=1],key='rm9_tiers')
         league_on = st.toggle('Apply league adjustment',value=True,key='rm9_league')
-        club_on = st.toggle('Apply club adjustment',value=True,key='rm9_club_adj')
+        club_on = st.toggle('Apply club adjustment',value=not women,disabled=women,key='rm9_club_adj') and not women
+        if women: st.caption('Club adjustment neutral (0): verified club ratings unavailable.')
         age = st.slider('Age', 15, 60, (15,60),key='rm9_age')
         minutes = st.number_input('Minimum minutes',min_value=0,value=900,step=100,key='rm9_minutes')
         coverage = st.slider('Minimum profile coverage (%)',50,100,70,5,key='rm9_coverage')/100
@@ -193,4 +203,4 @@ def render_recruitment_market(players, profiles, eligibility, score_fn, benchmar
             selected=st.multiselect('Select up to five player records',choices,format_func=lambda i:f"{result.loc[i,'Player']} — {result.loc[i,team_col]} — {result.loc[i,'League']}",max_selections=5,key='rm101_compare')
             if selected:
                 st.dataframe(result.loc[selected,defaults].round(3),hide_index=True,use_container_width=True)
-        st.caption('Existing league and club adjustment formulas are unchanged. Market values and contract dates are dataset observations, not verified current availability.')
+        st.caption(('Women: provisional league adjustment only; no club rating imputation. ' if women else 'Existing league and club adjustment formulas are unchanged. ') + 'Market values and contract dates are dataset observations, not verified current availability.')
